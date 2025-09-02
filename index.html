@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Sports Talent Assessment – Prototype</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #0f172a;
+      --ink: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --card: #111827;
+      --chip: #1f2937;
+      --ring: rgba(34, 211, 238, 0.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; background: radial-gradient(1200px 600px at 80% -10%, #112, transparent), var(--bg); color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    header { position: sticky; top: 0; z-index: 20; background: rgba(15,23,42,0.85); backdrop-filter: blur(10px); border-bottom: 1px solid #1f2937; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+    h1 { margin: 0; font-size: 20px; letter-spacing: .4px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .row-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 1000px) { .row, .row-3 { grid-template-columns: 1fr; } }
+
+    .tabs { display: flex; gap: 8px; margin-top: 10px; }
+    .tab { padding: 8px 12px; border: 1px solid #293449; border-radius: 999px; background: #0c1426; color: var(--muted); cursor: pointer; }
+    .tab.active { color: #0a1224; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+
+    .card { background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--panel); border: 1px solid #1f2937; border-radius: 18px; padding: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+    .card h3 { margin: 0 0 8px 0; font-size: 16px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .chip { background: var(--chip); border: 1px solid #2b364d; padding: 2px 8px; border-radius: 999px; font-size: 12px; color: var(--muted); }
+    .btn { cursor: pointer; padding: 10px 14px; border-radius: 12px; border: 1px solid #2b364d; background: #0d1a2f; color: var(--ink); font-weight: 600; }
+    .btn.primary { background: var(--accent); color: #071018; border-color: var(--accent); }
+    .btn.ghost { background: transparent; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+    .col-5 { grid-column: span 5; } .col-7 { grid-column: span 7; } .col-6 { grid-column: span 6; }
+    @media (max-width: 1000px) { .col-5, .col-7, .col-6 { grid-column: span 12; } }
+
+    video, canvas { width: 100%; border-radius: 12px; background: #000; border: 1px solid #1f2937; }
+    select, input[type="text"], input[type="number"] { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #2b364d; background: #0d1a2f; color: var(--ink); }
+    label { font-size: 12px; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border-bottom: 1px solid #263147; text-align: left; font-size: 14px; }
+    th { color: var(--muted); font-weight: 600; }
+    tr:hover { background: #0d172b; }
+
+    .kpi { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+    .kpi .card { padding: 12px; }
+    .kpi h4 { margin: 0; font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 24px; font-weight: 800; }
+
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .ok { background: var(--good); } .warn { background: var(--warn); } .bad { background: var(--bad); }
+
+    .log { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background: #0b1426; padding: 8px; border-radius: 12px; max-height: 180px; overflow: auto; border: 1px solid #1f2937; font-size: 12px; }
+    .tag { font-size: 11px; color: var(--muted); border: 1px dashed #2b364d; padding: 2px 6px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <div>
+        <h1>AI-Powered Sports Talent Assessment – Prototype</h1>
+        <div class="muted">Single-file demo: video capture, on-device analysis (heuristic), cheat detection, secure submit, and admin dashboard.</div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="athlete">Athlete App</button>
+        <button class="tab" data-tab="dashboard">Officials Dashboard</button>
+        <a class="tab" href="https://github.com/" target="_blank" rel="noreferrer">Docs</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" style="margin-top:16px;">
+    <!-- ATHLETE -->
+    <section id="athlete" class="tabpane" style="display:block;">
+      <div class="grid">
+        <div class="col-7">
+          <div class="card">
+            <h3>1) Record Your Test</h3>
+            <div class="row">
+              <div>
+                <label>Test Type</label>
+                <select id="testType">
+                  <option value="broad_jump">Standing Broad Jump</option>
+                  <option value="situps">Sit-ups (30s)</option>
+                  <option value="sprint20">20m Sprint (manual split)</option>
+                </select>
+              </div>
+              <div>
+                <label>Athlete ID</label>
+                <input id="athleteId" type="text" placeholder="e.g., SAI-2025-0001" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <div class="card" style="background:#0a1426;">
+                <video id="preview" playsinline autoplay muted></video>
+                <canvas id="overlay" style="position:relative; margin-top:-6px;" height="240"></canvas>
+              </div>
+              <div>
+                <div class="kpi">
+                  <div class="card"><h4>FPS</h4><div class="val" id="kpiFps">0</div></div>
+                  <div class="card"><h4>Motion</h4><div class="val" id="kpiMotion">0</div></div>
+                  <div class="card"><h4>Reps/Jumps</h4><div class="val" id="kpiReps">0</div></div>
+                  <div class="card"><h4>Status</h4><div class="val" id="kpiStatus">Idle</div></div>
+                </div>
+                <div class="btn-row" style="margin-top:10px;">
+                  <button id="btnInit" class="btn">Enable Camera</button>
+                  <button id="btnStart" class="btn primary" disabled>Start Recording</button>
+                  <button id="btnStop" class="btn" disabled>Stop & Analyze</button>
+                  <button id="btnDownload" class="btn ghost" disabled>Download Result JSON</button>
+                </div>
+                <div style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <span class="chip" id="cheat-chip"><span class="status-dot ok"></span>No cheat detected</span>
+                  <span class="chip" id="gps-chip">GPS: <em>pending</em></span>
+                  <span class="chip" id="hash-chip">Frames hash: <em>—</em></span>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <div class="log" id="log"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-5">
+          <div class="card">
+            <h3>2) AI/ML On-Device Verification (Heuristic)</h3>
+            <p class="muted">This lightweight module runs in-browser to estimate performance from video frames and detect simple cheating (frozen frames, abnormal timestamps). Replace with a proper pose model later.</p>
+            <ul>
+              <li><strong>Broad Jump</strong>: estimates hang time from motion silence between take-off and landing ➜ height via <code>h ≈ g·t²/8</code>.</li>
+              <li><strong>Sit-ups</strong>: counts periodic motion peaks by frame-diff energy crossing a threshold + debounce.</li>
+              <li><strong>20m Sprint</strong>: manual start/stop timer with camera running for liveness; flags if frames freeze.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>3) Secure Submit</h3>
+            <p class="muted">Payload is encrypted client-side with Web Crypto (AES-GCM) and then <code>POST</code>ed. Replace the endpoint with SAI backend.</p>
+            <div class="btn-row">
+              <button id="btnSubmit" class="btn" disabled>Submit to SAI (Mock)</button>
+              <button id="btnReset" class="btn ghost">Reset</button>
+            </div>
+            <div style="margin-top:8px; font-size:12px; color:var(--muted);">
+              Endpoint: <code>/api/submit</code> (mock). To test locally, open devtools ➜ Network.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="tabpane" style="display:none;">
+      <div class="row">
+        <div class="card">
+          <h3>Submissions</h3>
+          <div class="btn-row" style="margin:6px 0 12px;">
+            <button id="btnRefresh" class="btn">Refresh</button>
+            <button id="btnExport" class="btn ghost">Export CSV</button>
+            <span class="tag">Local-only demo using <code>localStorage</code></span>
+          </div>
+          <table id="tblSubs">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Athlete ID</th>
+                <th>Test</th>
+                <th>Metric</th>
+                <th>Cheat</th>
+                <th>FPS</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Playback & Details</h3>
+          <video id="reviewVid" controls></video>
+          <pre class="log" id="detail"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ===== Utilities =====
+    const $ = (sel) => document.querySelector(sel);
+    const log = (msg) => { const L = $('#log'); const t = new Date().toLocaleTimeString(); L.textContent = `[${t}] ${msg}\n` + L.textContent; }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    function rollingHashUpdate(prev, byte) {
+      // very simple rolling hash for frame sampling
+      const a = 22695477; const c = 1; const m = 2**32;
+      return (a * (prev ^ byte) + c) % m;
+    }
+
+    function toCSV(rows) {
+      const head = Object.keys(rows[0] || {A: '', B: ''});
+      const esc = (v) => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+      const csv = [head.map(esc).join(',')].concat(rows.map(r => head.map(k => esc(r[k])).join(','))).join('\n');
+      return csv;
+    }
+
+    // ===== Tabs =====
+    document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+      if (!btn.dataset.tab) return;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tabpane').forEach(p => p.style.display = (p.id === btn.dataset.tab) ? 'block' : 'none');
+    }));
+
+    // ===== Video Capture & Analysis =====
+    const state = {
+      stream: null,
+      rec: null,
+      chunks: [],
+      running: false,
+      lastFrame: null,
+      frameHash: 0 >>> 0,
+      frozenCount: 0,
+      fps: 0,
+      frames: 0,
+      lastTick: performance.now(),
+      motionEnergy: 0,
+      reps: 0,
+      lastPeak: 0,
+      taking: null,
+      startTime: 0,
+      stopTime: 0,
+      broad: { takeoff: null, landing: null },
+      gps: null,
+      result: null,
+    };
+
+    const video = $('#preview');
+    const overlay = $('#overlay');
+    const ctx = overlay.getContext('2d');
+    let captureRAF = null;
+
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        state.stream = stream; video.srcObject = stream; $('#btnStart').disabled = false; log('Camera ready.');
+      } catch (e) {
+        alert('Camera permission denied.'); log('Camera error: ' + e.message);
+      }
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          state.gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
+          $('#gps-chip').innerHTML = `GPS: ${state.gps.lat.toFixed(4)}, ${state.gps.lon.toFixed(4)} (±${Math.round(state.gps.acc)}m)`;
+        }, () => {
+          $('#gps-chip').textContent = 'GPS: unavailable';
+        }, { enableHighAccuracy: true, timeout: 5000 });
+      }
+    }
+
+    function startRecording() {
+      if (!state.stream) return;
+      state.chunks = []; state.reps = 0; state.motionEnergy = 0; state.frozenCount = 0; state.frames = 0; state.frameHash = 0 >>> 0;
+      state.broad.takeoff = null; state.broad.landing = null; state.startTime = performance.now(); state.stopTime = 0; state.result = null;
+      const rec = new MediaRecorder(state.stream, { mimeType: 'video/webm;codecs=vp8' });
+      state.rec = rec;
+      rec.ondataavailable = (e) => e.data.size && state.chunks.push(e.data);
+      rec.onstop = () => log('Recorder stopped.');
+      rec.start();
+      state.running = true; $('#btnStart').disabled = true; $('#btnStop').disabled = false; $('#kpiStatus').textContent = 'Recording';
+      analyzeLoop();
+      log('Recording started. Perform your test.');
+    }
+
+    function stopRecording() {
+      if (state.rec && state.rec.state !== 'inactive') state.rec.stop();
+      state.running = false; state.stopTime = performance.now(); cancelAnimationFrame(captureRAF);
+      $('#btnStop').disabled = true; $('#kpiStatus').textContent = 'Analyzing';
+      setTimeout(() => finalizeAnalysis(), 100); // small delay to flush chunks
+    }
+
+    function analyzeLoop() {
+      const w = overlay.width = video.videoWidth || 640;
+      const h = overlay.height = video.videoHeight || 360;
+      const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h; const tctx = tmp.getContext('2d');
+
+      let prevImg = null; let lastTs = performance.now(); let frameCounter = 0; let lastFpsAt = performance.now();
+
+      const step = () => {
+        if (!state.running) return;
+        const ts = performance.now();
+        // draw current frame
+        tctx.drawImage(video, 0, 0, w, h);
+        const img = tctx.getImageData(0, 0, w, h);
+        // FPS calc
+        frameCounter++; if (ts - lastFpsAt >= 1000) { state.fps = frameCounter; $('#kpiFps').textContent = String(state.fps); frameCounter = 0; lastFpsAt = ts; }
+
+        // frame freeze detection (sample center pixel hash)
+        let sample = 0; const cx = (h>>1)*w*4 + (w>>1)*4;
+        for (let i=0;i<8;i++) sample = rollingHashUpdate(sample, img.data[cx+i] ?? 0);
+        if (sample === state.lastFrame) { state.frozenCount++; } else { state.frozenCount = Math.max(0, state.frozenCount-1); }
+        state.lastFrame = sample; if (state.frozenCount > 30) { $('#cheat-chip').innerHTML = '<span class="status-dot bad"></span>Potential cheat: frozen frames'; }
+
+        // motion energy via frame diff
+        let energy = 0;
+        if (prevImg) {
+          const a = img.data, b = prevImg.data; const len = a.length;
+          for (let i=0;i<len;i+=16) { // sample 1/4 pixels for speed
+            energy += Math.abs(a[i]-b[i]);
+          }
+        }
+        prevImg = img;
+        const normEnergy = energy / (w*h); // rough normalization
+        state.motionEnergy = (state.motionEnergy * 0.8) + (normEnergy * 0.2);
+        $('#kpiMotion').textContent = state.motionEnergy.toFixed(2);
+
+        // rep/jump counting heuristics
+        const test = $('#testType').value;
+        const now = ts - state.startTime;
+        if (test === 'situps') {
+          const th = 0.35; const cooldown = 500; // ms
+          if (state.motionEnergy > th && now - state.lastPeak > cooldown) { state.reps++; state.lastPeak = now; }
+          $('#kpiReps').textContent = String(state.reps);
+        }
+        if (test === 'broad_jump') {
+          // detect takeoff when motion spikes, then landing when energy returns to baseline
+          const spike = 0.50, quiet = 0.18;
+          if (!state.broad.takeoff && state.motionEnergy > spike) { state.broad.takeoff = ts; }
+          if (state.broad.takeoff && !state.broad.landing && state.motionEnergy < quiet && (ts - state.broad.takeoff) > 120) {
+            state.broad.landing = ts; }
+          const tAir = (state.broad.takeoff && state.broad.landing) ? (state.broad.landing - state.broad.takeoff)/1000 : 0;
+          const g = 9.81; const h_est = tAir ? (g * tAir * tAir / 8) : 0;
+          $('#kpiReps').textContent = h_est ? h_est.toFixed(2) + ' m (est)' : '0';
+        }
+        if (test === 'sprint20') {
+          // manual, but display timer while recording
+          $('#kpiReps').textContent = (now/1000).toFixed(2) + ' s';
+        }
+
+        // simple overlay graphics
+        ctx.clearRect(0,0,w,h);
+        ctx.strokeStyle = 'rgba(34,211,238,0.8)'; ctx.lineWidth = 3; ctx.strokeRect(8,8,w-16,h-16);
+        ctx.fillStyle = 'rgba(15,23,42,0.65)'; ctx.fillRect(12,12,160,66);
+        ctx.fillStyle = '#fff'; ctx.font = '12px ui-monospace, monospace';
+        ctx.fillText(`FPS: ${state.fps}`, 20, 30);
+        ctx.fillText(`Motion: ${state.motionEnergy.toFixed(2)}`, 20, 46);
+        ctx.fillText(`Reps/Metric: ${$('#kpiReps').textContent}`, 20, 62);
+
+        captureRAF = requestAnimationFrame(step);
+      };
+      captureRAF = requestAnimationFrame(step);
+    }
+
+    async function finalizeAnalysis() {
+      const blob = new Blob(state.chunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+
+      // compute metrics per test
+      const test = $('#testType').value;
+      let metrics = {};
+      if (test === 'situps') metrics = { reps: state.reps };
+      if (test === 'broad_jump') {
+        const tAir = state.broad.landing && state.broad.takeoff ? (state.broad.landing - state.broad.takeoff)/1000 : 0;
+        const h = tAir ? (9.81 * tAir * tAir / 8) : 0;
+        metrics = { hangTime_s: +tAir.toFixed(3), estHeight_m: +h.toFixed(3) };
+      }
+      if (test === 'sprint20') {
+        const t = (state.stopTime - state.startTime)/1000;
+        metrics = { time_s: +t.toFixed(3) };
+      }
+
+      // cheat flags
+      const cheat = {
+        frozenFrames: state.frozenCount > 30,
+        lowFps: state.fps < 12,
+      };
+
+      // rolling frame hash id (for integrity demo)
+      $('#hash-chip').innerHTML = 'Frames hash: ' + (state.lastFrame >>> 0).toString(16);
+
+      const result = {
+        id: crypto.randomUUID(),
+        athleteId: $('#athleteId').value || 'UNKNOWN',
+        test,
+        ts: new Date().toISOString(),
+        fps: state.fps,
+        gps: state.gps,
+        metrics,
+        cheat,
+      };
+      state.result = result;
+
+      // store locally for dashboard
+      const store = JSON.parse(localStorage.getItem('subs')||'[]');
+      store.unshift({ ...result });
+      localStorage.setItem('subs', JSON.stringify(store));
+
+      // prepare downloadable JSON (without video to keep size tiny)
+      const jsonBlob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+      const jurl = URL.createObjectURL(jsonBlob);
+      $('#btnDownload').onclick = () => { const a = document.createElement('a'); a.href = jurl; a.download = `result_${result.id}.json`; a.click(); };
+
+      // attach video preview in dashboard
+      localStorage.setItem(`video:${result.id}`, await blobToBase64(blob));
+
+      $('#btnDownload').disabled = false; $('#btnSubmit').disabled = false; $('#kpiStatus').textContent = 'Ready';
+      log('Analysis complete. Metrics computed and stored to dashboard.');
+      refreshTable();
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob); });
+    }
+
+    // ===== Secure Submit (Mock) =====
+    async function encryptPayload(payload) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(payload)));
+      const rawKey = await crypto.subtle.exportKey('raw', key);
+      return { cipher: btoa(String.fromCharCode(...new Uint8Array(cipher))), iv: btoa(String.fromCharCode(...iv)), key: btoa(String.fromCharCode(...new Uint8Array(rawKey))) };
+    }
+
+    async function submitToSAI() {
+      if (!state.result) return alert('No result to submit.');
+      const envelope = await encryptPayload(state.result);
+      log('Encrypted payload ready. (Demo will POST to /api/submit)');
+      try {
+        const res = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(envelope) });
+        log('Server responded: ' + res.status);
+        alert('Submitted (mock). Check Network tab.');
+      } catch (e) {
+        log('Submit failed (expected in static demo). You can still download JSON.');
+      }
+    }
+
+    // ===== Dashboard =====
+    function refreshTable() {
+      const tbody = document.querySelector('#tblSubs tbody');
+      tbody.innerHTML = '';
+      const store = JSON.parse(localStorage.getItem('subs')||'[]');
+      for (const s of store) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${new Date(s.ts).toLocaleString()}</td>
+          <td>${s.athleteId}</td>
+          <td>${s.test}</td>
+          <td>${metricLabel(s)}</td>
+          <td>${flagLabel(s.cheat)}</td>
+          <td>${s.fps}</td>
+          <td><button class="btn ghost" data-id="${s.id}">View</button></td>
+        `;
+        tbody.appendChild(tr);
+      }
+      tbody.querySelectorAll('button').forEach(b => b.addEventListener('click', () => showDetail(b.dataset.id)));
+    }
+
+    function metricLabel(s) {
+      if (s.test === 'situps') return `${s.metrics.reps} reps`;
+      if (s.test === 'broad_jump') return `${s.metrics.estHeight_m ?? 0} m (h≈g·t²/8)`;
+      if (s.test === 'sprint20') return `${s.metrics.time_s} s`;
+      return '—';
+    }
+
+    function flagLabel(c) {
+      const bad = c.frozenFrames || c.lowFps;
+      const cls = bad ? 'bad' : 'ok';
+      const txt = bad ? (c.frozenFrames ? 'Frozen frames' : 'Low FPS') : 'OK';
+      return `<span class="status-dot ${cls}"></span>${txt}`;
+    }
+
+    function showDetail(id) {
+      const store = JSON.parse(localStorage.getItem('subs')||'[]');
+      const s = store.find(x => x.id === id); if (!s) return;
+      const b64 = localStorage.getItem(`video:${id}`);
+      $('#reviewVid').src = b64 || '';
+      $('#detail').textContent = JSON.stringify(s, null, 2);
+    }
+
+    function exportCSV() {
+      const store = JSON.parse(localStorage.getItem('subs')||'[]');
+      if (!store.length) return alert('No rows');
+      const rows = store.map(s => ({
+        timestamp: s.ts, athleteId: s.athleteId, test: s.test, metric: metricLabel(s), cheat: (s.cheat.frozenFrames||s.cheat.lowFps)?'FLAG':'OK', fps: s.fps,
+        lat: s.gps?.lat ?? '', lon: s.gps?.lon ?? '', acc_m: s.gps?.acc ?? ''
+      }));
+      const csv = toCSV(rows);
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'submissions.csv'; a.click();
+    }
+
+    // ===== Events =====
+    $('#btnInit').addEventListener('click', initCamera);
+    $('#btnStart').addEventListener('click', startRecording);
+    $('#btnStop').addEventListener('click', stopRecording);
+    $('#btnSubmit').addEventListener('click', submitToSAI);
+    $('#btnDownload').addEventListener('click', () => {});
+    $('#btnReset').addEventListener('click', () => { localStorage.clear(); location.reload(); });
+    $('#btnRefresh').addEventListener('click', refreshTable);
+    $('#btnExport').addEventListener('click', exportCSV);
+
+    // ===== Sprint manual control: use keyboard space to mark Stop during sprint =====
+    document.addEventListener('keydown', (e) => {
+      if ($('#testType').value === 'sprint20' && state.running && e.code === 'Space') { stopRecording(); }
+    });
+
+    // Initial load
+    refreshTable();
+  </script>
+</body>
+</html>
